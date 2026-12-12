@@ -18,6 +18,18 @@ This project aims to develop a machine learning classification model using Decis
 - Seaborn
 - Scikit-learn
 
+## Methodology
+
+The project will follow these stages:
+
+1. **Data Generation:** Create a simulated dataset containing aircraft flight parameters and corresponding flight-condition labels.
+2. **Data Exploration:** Examine feature distributions, relationships, and class balance.
+3. **Preprocessing:** Prepare the dataset for machine learning.
+4. **Model Development:** Train a Decision Tree classifier using Scikit-learn.
+5. **Hyperparameter Tuning:** Experiment with tree depth, splitting criteria, and other parameters.
+6. **Evaluation:** Assess performance using accuracy, precision, recall, F1-score, and a confusion matrix.
+7. **Visualization:** Plot the trained decision tree and feature importance.
+
 ## Project Status
 **Currently in development.**
 
