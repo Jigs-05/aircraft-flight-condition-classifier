@@ -12,43 +12,73 @@ from sklearn.metrics import (
     ConfusionMatrixDisplay
 )
 
-# Create data directory if it doesn't exist
+# 1. Create data directory
 os.makedirs("data", exist_ok=True)
 
-# 1. Generate simulated flight data
+# 2. Generate synthetic flight scenarios
 np.random.seed(42)
-n = 1000
 
-data = pd.DataFrame({
-    "airspeed": np.random.normal(250, 35, n),
-    "altitude": np.random.normal(10000, 2000, n),
-    "pitch": np.random.normal(3, 4, n),
-    "roll": np.random.normal(0, 8, n),
-    "vertical_speed": np.random.normal(0, 500, n)
-})
+scenarios = {
+    "Normal": [250, 10000, 3, 0, 0],
+    "Low Airspeed": [130, 8000, 2, 0, 100],
+    "High Airspeed": [370, 11000, 1, 0, 100],
+    "Excessive Pitch": [220, 9000, 20, 5, 500],
+    "Excessive Roll": [240, 10000, 3, 35, 200],
+    "Abnormal Vertical Speed": [230, 7000, 5, 5, 2500]
+}
 
-# 2. Assign illustrative simulated labels
-abnormal = (
-    (data["airspeed"] < 170) |
-    (data["airspeed"] > 330) |
-    (data["pitch"].abs() > 12) |
-    (data["roll"].abs() > 25) |
-    (data["vertical_speed"].abs() > 1500)
+std = [15, 1000, 4, 8, 400]
+
+rows = []
+
+for scenario, mean in scenarios.items():
+    for _ in range(500):
+        values = np.random.normal(mean, std)
+
+        rows.append([
+            *values,
+            0 if scenario == "Normal" else 1,
+            scenario
+        ])
+
+data = pd.DataFrame(
+    rows,
+    columns=[
+        "airspeed",
+        "altitude",
+        "pitch",
+        "roll",
+        "vertical_speed",
+        "flight_condition",
+        "scenario"
+    ]
 )
 
-data["flight_condition"] = np.where(abnormal, 1, 0)
+# Shuffle dataset
+data = data.sample(
+    frac=1,
+    random_state=42
+).reset_index(drop=True)
 
 # 3. Save dataset
 data.to_csv("data/aircraft_flight_data.csv", index=False)
-print("Dataset saved successfully.")
+
+print("Dataset generated successfully!")
+print("\nScenario Distribution:")
+print(data["scenario"].value_counts())
 
 # 4. Prepare features and target
-X = data.drop("flight_condition", axis=1)
+# Scenario is excluded to prevent data leakage.
+X = data.drop(["flight_condition", "scenario"], axis=1)
 y = data["flight_condition"]
 
 # 5. Split dataset
 X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42, stratify=y
+    X,
+    y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
 )
 
 # 6. Train Decision Tree
@@ -64,26 +94,31 @@ model.fit(X_train, y_train)
 y_pred = model.predict(X_test)
 
 # 8. Evaluate model
-print("\nAccuracy:", accuracy_score(y_test, y_pred))
+print("\nModel Accuracy:", accuracy_score(y_test, y_pred))
+
 print("\nClassification Report:")
 print(classification_report(
-    y_test, y_pred,
+    y_test,
+    y_pred,
     target_names=["Normal", "Abnormal"],
     zero_division=0
 ))
 
 # 9. Save confusion matrix
 ConfusionMatrixDisplay.from_predictions(
-    y_test, y_pred,
+    y_test,
+    y_pred,
     display_labels=["Normal", "Abnormal"]
 )
+
 plt.title("Aircraft Flight Condition - Confusion Matrix")
 plt.tight_layout()
 plt.savefig("confusion_matrix.png", dpi=300)
-plt.show()
+plt.close()
 
 # 10. Save decision tree visualization
 plt.figure(figsize=(18, 9))
+
 plot_tree(
     model,
     feature_names=X.columns,
@@ -91,10 +126,11 @@ plot_tree(
     filled=True,
     rounded=True
 )
+
 plt.title("Aircraft Flight Condition Decision Tree")
 plt.tight_layout()
 plt.savefig("decision_tree.png", dpi=300)
-plt.show()
+plt.close()
 
 # 11. Feature importance
 importance = pd.Series(
@@ -104,3 +140,5 @@ importance = pd.Series(
 
 print("\nFeature Importance:")
 print(importance)
+
+print("\nAll outputs generated successfully.")
